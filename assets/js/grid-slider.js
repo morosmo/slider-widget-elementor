@@ -22,22 +22,25 @@ window.addEventListener("elementor/frontend/init", () => {
     }
 
     initTabs() {
-      console.log(this.$element[0]); //To see all the properties of class
       let slider = this.$element.find(".mySwiper");
-      console.log(slider);
+      let height =
+        this.getElementSettings("height")["size"] * 2 +
+        this.getElementSettings("slide_gap");
+
+      slider[0].style.height = height + "px"; // Set the height of the slider
 
       var swiper = new Swiper(slider[0], {
         slidesPerView: "auto",
-        speed: 3000,
+        speed: this.getElementSettings("scroll_speed"),
         loop: true,
         grid: {
           rows: 2,
         },
         autoplay: {
-          delay: 2500,
+          delay: this.getElementSettings("delay"),
           disableOnInteraction: false,
         },
-        spaceBetween: 2,
+        spaceBetween: this.getElementSettings("slide_gap"),
         navigation: {
           nextEl: ".swiper-button-next",
           prevEl: ".swiper-button-prev",

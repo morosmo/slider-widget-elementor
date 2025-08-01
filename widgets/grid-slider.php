@@ -54,11 +54,48 @@ class Grid_Animated_Slides extends \Elementor\Widget_Base
       ]
     );
     $this->add_control(
+			'fallback_image',
+			[
+				'label' => esc_html__( 'Choose Image', 'textdomain' ),
+				'type' => \Elementor\Controls_Manager::MEDIA,
+				'default' => [
+					'url' => \Elementor\Utils::get_placeholder_image_src(),
+				],
+			]
+		);
+    $this->add_control(
       'query_id',
       [
-        'label' => __('Query ID', 'ms-ms-elementor-addon-addon'),
+        'label' => __('Query ID', 'ms-elementor-addon'),
         'type' => \Elementor\Controls_Manager::NUMBER,
         // 'frontend_available' => true,
+      ]
+    );
+    $this->add_control(
+      'slide_gap',
+      [
+        'label' => __('Slide Gap', 'ms-elementor-addon'),
+        'type' => \Elementor\Controls_Manager::NUMBER,
+        'default' => 10,
+        'frontend_available' => true,
+      ]
+    );
+    $this->add_control(
+      'delay',
+      [
+        'label' => __('Slide Delay', 'ms-elementor-addon'),
+        'type' => \Elementor\Controls_Manager::NUMBER,
+        'default' => 2500,
+        'frontend_available' => true,
+      ]
+    );
+    $this->add_control(
+      'scroll_speed',
+      [
+        'label' => __('Scroll Speed', 'ms-elementor-addon'),
+        'type' => \Elementor\Controls_Manager::NUMBER,
+        'default' => 2000,
+        'frontend_available' => true,
       ]
     );
     $this->end_controls_section();
@@ -72,45 +109,83 @@ class Grid_Animated_Slides extends \Elementor\Widget_Base
         'tab' => \Elementor\Controls_Manager::TAB_STYLE,
       ]
     );
-    $this->add_responsive_control(
-      'layout_content',
-      [
-        'label' => esc_html__('Layout', 'ms-elementor-addon'),
-        'type' => \Elementor\Controls_Manager::SELECT,
-        'default' => '',
-        'options' => [
-          '' => esc_html__('Default', 'ms-elementor-addon'),
-          '1fr' => esc_html__('One Column', 'ms-elementor-addon'),
-        ],
-        'selectors' => [
-          '{{WRAPPER}} .unqork-slides-wrapper' => 'grid-template-columns: {{VALUE}}',
-        ],
-      ]
-    );
     $this->add_control(
-      'gap_between_layers',
-      [
-        'label' => esc_html__('Items Gap', 'ms-elementor-addon'),
-        'type' => \Elementor\Controls_Manager::NUMBER,
-        'selectors' => [
-          '{{WRAPPER}} .unqork-slides-content' => 'gap: {{VALUE}}px',
-        ],
-      ]
-    );
+			'width',
+			[
+				'label' => esc_html__( 'Width', 'ms-elementor-addon' ),
+				'type' => \Elementor\Controls_Manager::SLIDER,
+				'size_units' => [ 'px', '%', 'em', 'rem', 'custom' ],
+				'range' => [
+					'px' => [
+						'min' => 0,
+						'max' => 1000,
+						'step' => 5,
+					],
+					'%' => [
+						'min' => 0,
+						'max' => 100,
+					],
+				],
+				'default' => [
+					'unit' => '%',
+					'size' => 50,
+				],
+				'selectors' => [
+					'{{WRAPPER}} .swiper-slide' => 'width: {{SIZE}}{{UNIT}};',
+				],
+			]
+		);
     $this->add_control(
-      'image_opacity',
+      'height',
       [
-        'label' => esc_html__('Opacity', 'ms-elementor-addon'),
-        'type' => Controls_Manager::SLIDER,
+        'label' => esc_html__('Height', 'ms-elementor-addon'),
+        'type' => \Elementor\Controls_Manager::SLIDER, 
+        'frontend_available' => true,
+        'size_units' => ['px', '%', 'em', 'rem', 'custom'],
         'range' => [
           'px' => [
-            'max' => 1,
-            'min' => 0.10,
-            'step' => 0.01,
+            'min' => 0,
+            'max' => 1000,
+            'step' => 5,
+          ],
+          '%' => [
+            'min' => 0,
+            'max' => 100,
           ],
         ],
+        'default' => [
+          'unit' => 'px',
+          'size' => 219,
+        ],
         'selectors' => [
-          '{{WRAPPER}} .uq-slide-layer img' => 'opacity: {{SIZE}};',
+          '{{WRAPPER}} .swiper-slide img' => 'height: {{SIZE}}{{UNIT}};',
+        ],
+      ]
+    );
+    $this->add_control(
+      'border_radius',
+      [
+        'label' => esc_html__('Border Radius', 'ms-elementor-addon'),
+        'type' => \Elementor\Controls_Manager::SLIDER,
+        'frontend_available' => true,
+        'size_units' => ['px', '%', 'em', 'rem', 'custom'],
+        'range' => [
+          'px' => [
+            'min' => 0,
+            'max' => 100,
+            'step' => 1,
+          ],
+          '%' => [
+            'min' => 0,
+            'max' => 100,
+          ],
+        ],
+        'default' => [
+          'unit' => '%',
+          'size' => 10,
+        ],
+        'selectors' => [
+          '{{WRAPPER}} .swiper-slide' => 'border-radius: {{SIZE}}{{UNIT}};',
         ],
       ]
     );
@@ -122,6 +197,7 @@ class Grid_Animated_Slides extends \Elementor\Widget_Base
   {
     $settings = $this->get_settings_for_display();
     $query_id = $settings['query_id'] ? $settings['query_id'] : 0;
+    $fallback_image = $settings['fallback_image']['url'] ? $settings['fallback_image']['url'] : '';
     $queries = \Jet_Engine\Query_Builder\Manager::instance()->get_queries_for_options();
     $query = \Jet_Engine\Query_Builder\Manager::instance()->get_query_by_id( $query_id );
     $query_items = $query->get_items();
@@ -138,7 +214,7 @@ class Grid_Animated_Slides extends \Elementor\Widget_Base
           $link = get_permalink( $item->ID );
           $image = wp_get_attachment_image_src($imageID, 'full');
           if (!$image) {
-            echo '<div class="swiper-slide"><a href="'. esc_url($link) .'"><img src="http://slider.local/wp-content/uploads/2025/07/img-scaled.jpg" /></a></div>';
+            echo '<div class="swiper-slide"><a href="'. esc_url($link) .'"><img src="' . esc_url($fallback_image) . '" /></a></div>';
           }else{
             $image = $image[0];
             echo '<div class="swiper-slide"><a href="'. esc_url($link) .'"><img src="' . esc_url($image) . '" /></a></div>';
